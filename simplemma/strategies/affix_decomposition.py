@@ -94,64 +94,6 @@ class AffixDecompositionStrategy(LemmatizationStrategy):
             token, lang, max_affix_len, MINCOMPLEN
         ) or self._suffix_decomposition(token, lang, MINCOMPLEN)
 
-    def _affix_decomposition(
-        self,
-        token: str,
-        lang: str,
-        max_affix_len: int = 0,
-        min_complem_len: int = 0,
-    ) -> Optional[str]:
-        """
-        Perform affix decomposition on a token.
-
-        Args:
-            token (str): The input token.
-            lang (str): The language code.
-            max_affix_len (int): The maximum length of the affix.
-            min_complem_len (int): The minimum length of the complementary part.
-
-        Returns:
-            Optional[str]: The lemma of the token if found, or None otherwise.
-        """
-        # this only makes sense for languages written from left to right
-        # AFFIXLEN or MINCOMPLEN can spare time for some languages
-        for affixlen in range(max_affix_len, 1, -1):
-            for count in range(1, len(token) - min_complem_len + 1):
-                part1 = token[:-count]
-                # part1_aff = candidate[:-(count + affixlen)]p
-                lempart1 = self._dictionary_lookup.get_lemma(part1, lang)
-                if lempart1 is None:
-                    continue
-                # maybe an affix? discard it
-                if count <= affixlen:
-                    return lempart1
-                # account for case before looking for second part
-                part2 = token[-count:]
-                if token[0].isupper():
-                    part2 = part2.capitalize()
-                lempart2 = self._dictionary_lookup.get_lemma(part2, lang)
-                if lempart2 is None:
-                    continue
-                # candidate must be shorter
-                # try other case
-                candidate = self._greedy_dictionary_lookup.get_lemma(part2, lang)
-                # shorten the second known part of the token
-                if candidate is not None and len(candidate) < len(part2):
-                    return part1 + candidate.lower()
-                # backup: equal length or further candidates accepted
-                # try without capitalizing
-                # even greedier
-                # with capital letter?
-                if len(lempart2) < len(part2) + affixlen:
-                    return part1 + lempart2.lower()
-                    # print(part1, part2, affixlen, count, newcandidate, planb)
-                # elif newcandidate and len(newcandidate) < len(part2) + affixlen:
-                # plan_b = part1 + newcandidate.lower()
-                # print(part1, part2, affixlen, count, newcandidate, planb)
-                # else:
-                #    print(part1, part2, affixlen, count, newcandidate)
-        return None
-
     def _suffix_decomposition(
         self,
         token: str,
